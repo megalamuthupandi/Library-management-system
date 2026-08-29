@@ -30,13 +30,12 @@ app.secret_key = "tvk_library_secret_key"
 # MYSQL CONFIGURATION
 # =========================================================
 
-app.config['MYSQL_HOST'] = os.getenv('MYSQLHOST')
-app.config['MYSQL_USER'] = os.getenv('MYSQLUSER')
-app.config['MYSQL_PASSWORD'] = os.getenv('MYSQLPASSWORD')
-app.config['MYSQL_PORT'] = int(os.getenv('MYSQLPORT', 3306))
-app.config['MYSQL_DB'] = os.getenv('MYSQLDATABASE')
+app.config['MYSQL_HOST'] = 'localhost'
+app.config['MYSQL_USER'] = 'root'
+app.config['MYSQL_PASSWORD'] = 'root'
+app.config['MYSQL_PORT'] = 3306
+app.config['MYSQL_DB'] = 'librarydb'
 app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
-
 
 mysql = MySQL(app)
 
@@ -534,8 +533,17 @@ class AddBook(Form):
 def add_book():
 
     form = AddBook(request.form)
+    if request.method == 'POST':
 
-    if request.method == 'POST' and form.validate():
+        print("POST received")
+
+        if not form.validate():
+            print("FORM ERRORS:", form.errors)
+            return render_template(
+                'add_book.html',
+                form=form,
+                error=str(form.errors)
+            )
 
         cur = mysql.connection.cursor()
 
@@ -1772,8 +1780,9 @@ def login():
         cur.close()
 
         if user:
+            
 
-            session['user_id'] = user['id']
+            session['user_id'] = user["id"]
 
             session['user_email'] = user['email']
 

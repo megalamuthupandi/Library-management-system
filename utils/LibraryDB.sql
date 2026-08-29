@@ -22,6 +22,9 @@ CREATE TABLE `librarydb`.`books` (
     `available_quantity` INT(11) NOT NULL , 
     `rented_count` INT(11) NOT NULL , 
     PRIMARY KEY (`id`)) ENGINE = InnoDB;
+    
+ALTER TABLE books
+ADD COLUMN category VARCHAR(100) NOT NULL AFTER author;
 
 CREATE TABLE `librarydb`.`members` ( 
     `id` INT(11) NOT NULL AUTO_INCREMENT , 
@@ -31,6 +34,14 @@ CREATE TABLE `librarydb`.`members` (
     `outstanding_debt` FLOAT NOT NULL , 
     `amount_spent` FLOAT NOT NULL , 
     PRIMARY KEY (`id`)) ENGINE = InnoDB;
+
+ALTER TABLE members
+MODIFY outstanding_debt DECIMAL(10,2) NOT NULL DEFAULT 0.00;
+
+ALTER TABLE members
+MODIFY amount_spent FLOAT NOT NULL DEFAULT 0;
+
+DESCRIBE members;
 
 CREATE TABLE `librarydb`.`transactions` ( 
     `id` INT(11) NOT NULL AUTO_INCREMENT , 

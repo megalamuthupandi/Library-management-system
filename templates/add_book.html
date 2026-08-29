@@ -194,60 +194,82 @@
                 {{ render_field(form.id, class_="form-control") }}
             </div>
 
+
             <!-- Title -->
             <div class="form-group">
                 {{ render_field(form.title, class_="form-control") }}
             </div>
+
 
             <!-- Author -->
             <div class="form-group">
                 {{ render_field(form.author, class_="form-control") }}
             </div>
 
+
+            <!-- Category -->
+            <div class="form-group">
+                {{ render_field(form.category, class_="form-control") }}
+            </div>
+
+
             <!-- Average Rating -->
             <div class="form-group">
                 {{ render_field(form.average_rating, class_="form-control") }}
             </div>
+
 
             <!-- ISBN -->
             <div class="form-group">
                 {{ render_field(form.isbn, class_="form-control") }}
             </div>
 
+
             <!-- ISBN13 -->
             <div class="form-group">
                 {{ render_field(form.isbn13, class_="form-control") }}
             </div>
+
 
             <!-- Language -->
             <div class="form-group">
                 {{ render_field(form.language_code, class_="form-control") }}
             </div>
 
+
             <!-- Pages -->
             <div class="form-group">
                 {{ render_field(form.num_pages, class_="form-control") }}
             </div>
+
 
             <!-- Ratings Count -->
             <div class="form-group">
                 {{ render_field(form.ratings_count, class_="form-control") }}
             </div>
 
+
             <!-- Text Reviews -->
             <div class="form-group">
                 {{ render_field(form.text_reviews_count, class_="form-control") }}
             </div>
 
+
             <!-- Publication Date -->
             <div class="form-group">
-                {{ render_field(form.publication_date, class_="form-control", type="date") }}
+                {{ render_field(
+                    form.publication_date,
+                    class_="form-control",
+                    type="date"
+                ) }}
             </div>
+
 
             <!-- Publisher -->
             <div class="form-group">
                 {{ render_field(form.publisher, class_="form-control") }}
             </div>
+
 
             <!-- Total Quantity -->
             <div class="form-group full-width">
