@@ -1,0 +1,244 @@
+{% extends 'layout.html' %}
+
+{% block body %}
+
+<style>
+    .edit-book-page {
+        max-width: 950px;
+        margin: 30px auto;
+        padding: 35px 45px;
+        background: rgba(7, 19, 34, 0.95);
+        border: 1px solid rgba(245, 198, 93, 0.55);
+        border-radius: 16px;
+        box-shadow: 0 12px 35px rgba(0,0,0,0.5);
+    }
+
+    .edit-book-page h1 {
+        text-align: center;
+        color: #f5c65d !important;
+        font-size: 34px;
+        font-weight: 700;
+        margin-bottom: 30px;
+    }
+
+    .edit-form {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px 25px;
+    }
+
+    .form-group {
+        margin: 0 !important;
+    }
+
+    .form-group label {
+        display: block;
+        color: #f5c65d !important;
+        font-weight: 600;
+        margin-bottom: 7px;
+    }
+
+    .form-control {
+        width: 100%;
+        background: #13263d !important;
+        color: white !important;
+        border: 1px solid #53657c !important;
+        border-radius: 7px;
+        padding: 10px 12px;
+    }
+
+    .form-control:focus {
+        border-color: #f5c65d !important;
+        box-shadow: 0 0 0 3px rgba(245,198,93,0.15) !important;
+    }
+
+    .category-select {
+        width: 100%;
+        height: 43px;
+        background: #13263d;
+        color: white;
+        border: 1px solid #53657c;
+        border-radius: 7px;
+        padding: 8px 12px;
+        font-size: 14px;
+    }
+
+    .category-select:focus {
+        outline: none;
+        border-color: #f5c65d;
+    }
+
+    .full-width {
+        grid-column: 1 / -1;
+    }
+
+    .submit-area {
+        grid-column: 1 / -1;
+        text-align: center;
+        margin-top: 15px;
+    }
+
+    .submit-btn {
+        min-width: 180px;
+        padding: 11px 25px;
+        border: none;
+        border-radius: 8px;
+        background: #2878d8;
+        color: white;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .submit-btn:hover {
+        background: #1765bd;
+    }
+
+    @media (max-width: 768px) {
+        .edit-book-page {
+            padding: 25px 20px;
+        }
+
+        .edit-form {
+            grid-template-columns: 1fr;
+        }
+
+        .full-width,
+        .submit-area {
+            grid-column: auto;
+        }
+    }
+</style>
+
+
+<div class="edit-book-page">
+
+    <h1>✏️ Edit Book</h1>
+
+    {% from "includes/_formhelpers.html" import render_field %}
+
+    <form method="POST" action="" class="edit-form">
+
+        <!-- Book ID -->
+        <div class="form-group">
+            {{ render_field(form.id, class_="form-control", value=book.id) }}
+        </div>
+
+        <!-- Title -->
+        <div class="form-group">
+            {{ render_field(form.title, class_="form-control", value=book.title) }}
+        </div>
+
+        <!-- Author -->
+        <div class="form-group">
+            {{ render_field(form.author, class_="form-control", value=book.author) }}
+        </div>
+
+        <!-- Category -->
+        <div class="form-group">
+            <label for="category">Category</label>
+
+            <select name="category" id="category" class="category-select">
+
+                <option value="Tamil Kavithai"
+                    {% if book.category == 'Tamil Kavithai' %}selected{% endif %}>
+                    Tamil Kavithai
+                </option>
+
+                <option value="Wizard / Fantasy"
+                    {% if book.category == 'Wizard / Fantasy' %}selected{% endif %}>
+                    Wizard / Fantasy
+                </option>
+
+                <option value="Tamil Novels"
+                    {% if book.category == 'Tamil Novels' %}selected{% endif %}>
+                    Tamil Novels
+                </option>
+
+                <option value="Romance"
+                    {% if book.category == 'Romance' %}selected{% endif %}>
+                    Romance
+                </option>
+
+                <option value="Mystery / Thriller"
+                    {% if book.category == 'Mystery / Thriller' %}selected{% endif %}>
+                    Mystery / Thriller
+                </option>
+
+                <option value="Science"
+                    {% if book.category == 'Science' %}selected{% endif %}>
+                    Science
+                </option>
+
+                <option value="History"
+                    {% if book.category == 'History' %}selected{% endif %}>
+                    History
+                </option>
+
+            </select>
+        </div>
+
+        <!-- Average Rating -->
+        <div class="form-group">
+            {{ render_field(form.average_rating, class_="form-control", value=book.average_rating) }}
+        </div>
+
+        <!-- ISBN -->
+        <div class="form-group">
+            {{ render_field(form.isbn, class_="form-control", value=book.isbn) }}
+        </div>
+
+        <!-- ISBN13 -->
+        <div class="form-group">
+            {{ render_field(form.isbn13, class_="form-control", value=book.isbn13) }}
+        </div>
+
+        <!-- Language -->
+        <div class="form-group">
+            {{ render_field(form.language_code, class_="form-control", value=book.language_code) }}
+        </div>
+
+        <!-- Pages -->
+        <div class="form-group">
+            {{ render_field(form.num_pages, class_="form-control", value=book.num_pages) }}
+        </div>
+
+        <!-- Ratings -->
+        <div class="form-group">
+            {{ render_field(form.ratings_count, class_="form-control", value=book.ratings_count) }}
+        </div>
+
+        <!-- Text Reviews -->
+        <div class="form-group">
+            {{ render_field(form.text_reviews_count, class_="form-control", value=book.text_reviews_count) }}
+        </div>
+
+        <!-- Publication Date -->
+        <div class="form-group">
+            {{ render_field(form.publication_date, class_="form-control", type="date", value=book.publication_date) }}
+        </div>
+
+        <!-- Publisher -->
+        <div class="form-group">
+            {{ render_field(form.publisher, class_="form-control", value=book.publisher) }}
+        </div>
+
+        <!-- Total Quantity -->
+        <div class="form-group">
+            {{ render_field(form.total_quantity, class_="form-control", value=book.total_quantity) }}
+        </div>
+
+        <!-- Submit -->
+        <div class="submit-area">
+
+            <button type="submit" class="submit-btn">
+                💾 Update Book
+            </button>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}
