@@ -1,0 +1,273 @@
+{% extends 'layout.html' %}
+
+{% block body %}
+
+<style>
+    /* Main page */
+    .book-page {
+        min-height: calc(100vh - 60px);
+        padding: 40px 20px 60px;
+        background: rgba(5, 15, 28, 0.55);
+    }
+
+    /* Main card */
+    .book-card {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 35px 45px 40px;
+        background: rgba(10, 23, 40, 0.96);
+        border: 1px solid #d6a84f;
+        border-radius: 18px;
+        box-shadow: 0 15px 45px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Header */
+    .book-header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+    .book-icon {
+        width: 65px;
+        height: 65px;
+        margin: 0 auto 15px;
+        border: 2px solid #f2c66d;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 30px;
+        color: #f2c66d;
+        background: #101e32;
+        box-shadow: 0 0 18px rgba(242, 198, 109, 0.2);
+    }
+
+    .book-header h1 {
+        margin: 0;
+        color: #f2c66d;
+        font-family: Georgia, serif;
+        font-size: 34px;
+        font-weight: bold;
+    }
+
+    .book-header p {
+        margin-top: 8px;
+        color: #b8c3d1;
+        font-size: 14px;
+    }
+
+    /* Form grid */
+    .book-form {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px 25px;
+    }
+
+    .form-group {
+        margin: 0 !important;
+    }
+
+    /* Full width fields */
+    .full-width {
+        grid-column: 1 / -1;
+    }
+
+    /* Labels */
+    .form-group label {
+        display: block;
+        color: #f2c66d;
+        font-family: Georgia, serif;
+        font-size: 14px;
+        font-weight: bold;
+        margin-bottom: 7px;
+    }
+
+    /* Inputs */
+    .form-control {
+        width: 100%;
+        box-sizing: border-box;
+        height: 43px;
+        padding: 10px 13px;
+        border: 1px solid #536276;
+        border-radius: 8px;
+        background: #17263b !important;
+        color: #ffffff !important;
+        font-size: 14px;
+        outline: none;
+        transition: 0.25s;
+    }
+
+    .form-control:focus {
+        border-color: #f2c66d;
+        box-shadow: 0 0 0 3px rgba(242, 198, 109, 0.12);
+    }
+
+    .form-control::placeholder {
+        color: #8f9aaa;
+    }
+
+    /* Date input */
+    input[type="date"] {
+        color-scheme: dark;
+    }
+
+    /* Error messages */
+    .help-block {
+        color: #ff7b7b;
+        font-size: 12px;
+        margin-top: 5px;
+    }
+
+    /* Submit area */
+    .submit-area {
+        grid-column: 1 / -1;
+        text-align: center;
+        margin-top: 10px;
+    }
+
+    .submit-btn {
+        min-width: 220px;
+        padding: 13px 30px;
+        border: none;
+        border-radius: 9px;
+        background: linear-gradient(135deg, #f7d078, #e5aa3e);
+        color: #101a28 !important;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.25s;
+    }
+
+    .submit-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(242, 198, 109, 0.25);
+    }
+
+    /* Mobile */
+    @media (max-width: 768px) {
+        .book-card {
+            padding: 25px 20px;
+        }
+
+        .book-form {
+            grid-template-columns: 1fr;
+        }
+
+        .full-width,
+        .submit-area {
+            grid-column: auto;
+        }
+
+        .book-header h1 {
+            font-size: 28px;
+        }
+    }
+</style>
+
+
+<div class="book-page">
+
+    <div class="book-card">
+
+        <!-- Header -->
+        <div class="book-header">
+
+            <div class="book-icon">
+                📖
+            </div>
+
+            <h1>Add New Book</h1>
+
+            <p>
+                Add a new book to Tamilaga Vettri Kazhagam Library
+            </p>
+
+        </div>
+
+
+        {% from "includes/_formhelpers.html" import render_field %}
+
+        <form method="POST" action="" class="book-form">
+
+            <!-- Book ID -->
+            <div class="form-group">
+                {{ render_field(form.id, class_="form-control") }}
+            </div>
+
+            <!-- Title -->
+            <div class="form-group">
+                {{ render_field(form.title, class_="form-control") }}
+            </div>
+
+            <!-- Author -->
+            <div class="form-group">
+                {{ render_field(form.author, class_="form-control") }}
+            </div>
+
+            <!-- Average Rating -->
+            <div class="form-group">
+                {{ render_field(form.average_rating, class_="form-control") }}
+            </div>
+
+            <!-- ISBN -->
+            <div class="form-group">
+                {{ render_field(form.isbn, class_="form-control") }}
+            </div>
+
+            <!-- ISBN13 -->
+            <div class="form-group">
+                {{ render_field(form.isbn13, class_="form-control") }}
+            </div>
+
+            <!-- Language -->
+            <div class="form-group">
+                {{ render_field(form.language_code, class_="form-control") }}
+            </div>
+
+            <!-- Pages -->
+            <div class="form-group">
+                {{ render_field(form.num_pages, class_="form-control") }}
+            </div>
+
+            <!-- Ratings Count -->
+            <div class="form-group">
+                {{ render_field(form.ratings_count, class_="form-control") }}
+            </div>
+
+            <!-- Text Reviews -->
+            <div class="form-group">
+                {{ render_field(form.text_reviews_count, class_="form-control") }}
+            </div>
+
+            <!-- Publication Date -->
+            <div class="form-group">
+                {{ render_field(form.publication_date, class_="form-control", type="date") }}
+            </div>
+
+            <!-- Publisher -->
+            <div class="form-group">
+                {{ render_field(form.publisher, class_="form-control") }}
+            </div>
+
+            <!-- Total Quantity -->
+            <div class="form-group full-width">
+                {{ render_field(form.total_quantity, class_="form-control") }}
+            </div>
+
+
+            <!-- Submit -->
+            <div class="submit-area">
+
+                <button type="submit" class="submit-btn">
+                    ➕ Add Book
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}
