@@ -5,6 +5,9 @@ CREATE TABLE users (
     email VARCHAR(100) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL
 );
+desc users;
+
+SELECT * FROM books;
 CREATE TABLE `librarydb`.`books` ( 
     `id` INT(11) NOT NULL AUTO_INCREMENT , 
     `title` VARCHAR(255) NOT NULL , 
@@ -55,3 +58,11 @@ CREATE TABLE `librarydb`.`transactions` (
     PRIMARY KEY (`id`),
     FOREIGN KEY (`book_id`) REFERENCES books(`id`),
     FOREIGN KEY (`member_id`) REFERENCES members(`id`)) ENGINE = InnoDB;
+    
+    SELECT * FROM transactions;
+    
+    SELECT id, title, total_quantity, available_quantity, rented_count
+FROM books
+WHERE id = 2002;
+
+SELECT * FROM books;
