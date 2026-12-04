@@ -1,13 +1,10 @@
-CREATE DATABASE `librarydb`;
+CREATE DATABASE IF NOT EXISTS `librarydb`;
 USE `librarydb`;
 CREATE TABLE users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(100) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL
 );
-desc users;
-
-SELECT * FROM books;
 CREATE TABLE `librarydb`.`books` ( 
     `id` INT(11) NOT NULL AUTO_INCREMENT , 
     `title` VARCHAR(255) NOT NULL , 
@@ -43,9 +40,6 @@ MODIFY outstanding_debt DECIMAL(10,2) NOT NULL DEFAULT 0.00;
 
 ALTER TABLE members
 MODIFY amount_spent FLOAT NOT NULL DEFAULT 0;
-
-DESCRIBE members;
-
 CREATE TABLE `librarydb`.`transactions` ( 
     `id` INT(11) NOT NULL AUTO_INCREMENT , 
     `book_id` INT(11) NOT NULL , 
@@ -58,11 +52,3 @@ CREATE TABLE `librarydb`.`transactions` (
     PRIMARY KEY (`id`),
     FOREIGN KEY (`book_id`) REFERENCES books(`id`),
     FOREIGN KEY (`member_id`) REFERENCES members(`id`)) ENGINE = InnoDB;
-    
-    SELECT * FROM transactions;
-    
-    SELECT id, title, total_quantity, available_quantity, rented_count
-FROM books
-WHERE id = 2002;
-
-SELECT * FROM books;

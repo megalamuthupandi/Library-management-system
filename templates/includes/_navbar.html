@@ -1,7 +1,16 @@
 <nav class="navbar navbar-expand-md navbar-dark bg-dark">
     <div class="container-fluid">
         <a class="navbar-brand" href="/"><b>TVK</b></a>
+
+        <button class="navbar-toggler" type="button"
+                data-bs-toggle="collapse" data-bs-target="#navbarCollapse"
+                aria-controls="navbarCollapse" aria-expanded="false"
+                aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
         <div class="collapse navbar-collapse" id="navbarCollapse">
+            {% if session.get('user_id') %}
             <ul class="navbar-nav me-auto mb-2 mb-md-0">
                 <li class="nav-item">
                     <a class="nav-link" href="/reports">Reports</a>
@@ -19,6 +28,22 @@
                     <a class="nav-link" href="/search_book">Search</a>
                 </li>
             </ul>
+
+            <ul class="navbar-nav ms-auto mb-2 mb-md-0 align-items-md-center">
+                <li class="nav-item">
+                    <span class="navbar-text me-md-3">
+                        {{ session.get('user_email', 'User') }}
+                    </span>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-warning fw-bold"
+                       href="{{ url_for('logout') }}"
+                       onclick="return confirm('Are you sure you want to logout?');">
+                        Sign Out
+                    </a>
+                </li>
+            </ul>
+            {% endif %}
         </div>
     </div>
 </nav>

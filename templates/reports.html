@@ -4,6 +4,9 @@
 <h1 style="color: aqua;">Reports</h1>
 <hr>
 <br>
+{% if warning %}
+<div class="alert alert-warning" role="alert">{{ warning }}</div>
+{% endif %}
 {% if books%}
 <h3 style="color: aqua;">Most Popular Books</h3>
 <table class="table table-striped table-hover">
@@ -55,5 +58,8 @@
         {% endfor %}
     </tbody>
 </table>
+{% endif %}
+{% if not books and not members and not warning %}
+<div class="alert alert-info">No report data is available yet. Add books and members to see reports here.</div>
 {% endif %}
 {% endblock %}

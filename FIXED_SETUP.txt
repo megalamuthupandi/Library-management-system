@@ -1,0 +1,17 @@
+TVK LIBRARY MANAGEMENT SYSTEM - LOCAL SETUP
+
+1. Install MySQL and start the MySQL service.
+2. In MySQL Workbench, import utils/LibraryDB.sql (not LibraryTestDB.sql for normal use).
+3. Copy .env.example to .env.
+4. Edit .env and enter the MySQL username/password that successfully connect in Workbench.
+5. Open this folder in VS Code, then run:
+
+   py -m venv .venv
+   .venv\\Scripts\\activate
+   py -m pip install -r requirements.txt
+   py app.py
+
+6. Open http://127.0.0.1:5000/
+
+The existing HTML templates and frontend styling are retained.
+Never share your .env file or MySQL password.

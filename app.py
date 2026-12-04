@@ -1,6 +1,7 @@
-from flask import Flask, render_template, flash, redirect, url_for, request, session
+from flask import Flask, render_template, flash, redirect, url_for, request, session, g, make_response
 from flask_mysqldb import MySQL
 import os
+from dotenv import load_dotenv
 from decimal import Decimal
 from wtforms import (
     Form,
@@ -30,14 +31,44 @@ app.secret_key = "tvk_library_secret_key"
 # MYSQL CONFIGURATION
 # =========================================================
 
-app.config['MYSQL_HOST'] = os.getenv('MYSQL_HOST')
-app.config['MYSQL_USER'] = os.getenv('MYSQL_USER')
-app.config['MYSQL_PASSWORD'] = os.getenv('MYSQL_PASSWORD')
-app.config['MYSQL_PORT'] = int(os.getenv('MYSQL_PORT', 3306))
-app.config['MYSQL_DB'] = os.getenv('MYSQL_DB')
+# Load local database settings from .env (create it from .env.example).
+load_dotenv()
+
+app.config['MYSQL_HOST'] = os.getenv('MYSQL_HOST', 'localhost')
+app.config['MYSQL_USER'] = os.getenv('MYSQL_USER', 'root')
+app.config['MYSQL_PASSWORD'] = os.getenv('MYSQL_PASSWORD', '')
+app.config['MYSQL_PORT'] = int(os.getenv('MYSQL_PORT', '3306'))
+app.config['MYSQL_DB'] = os.getenv('MYSQL_DB', 'librarydb')
 app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
+app.config['MYSQL_CONNECT_TIMEOUT'] = 10
 
 mysql = MySQL(app)
+
+
+def get_cursor():
+    """Return a cursor after reconnecting a stale MySQL connection if needed."""
+    connection = mysql.connection
+    # MySQLdb ping(reconnect=True) revives connections closed by MySQL/server timeout.
+    connection.ping(True)
+    return connection.cursor()
+
+
+@app.teardown_appcontext
+def safely_close_mysql_connection(exception=None):
+    """Close the request connection without masking the original response/error."""
+    connection = g.pop('mysql_db', None)
+    if connection is not None:
+        try:
+            connection.close()
+        except MySQLdb.Error:
+            # The server may already have closed a stale connection.
+            pass
+
+
+@app.route('/favicon.ico')
+def favicon():
+    # Avoid a noisy 404 when no custom favicon is supplied.
+    return make_response('', 204)
 
 
 # =========================================================
@@ -69,7 +100,7 @@ def home():
 @app.route('/members')
 def members():
 
-    cur = mysql.connection.cursor()
+    cur = get_cursor()
 
     result = cur.execute(
         "SELECT * FROM members"
@@ -100,7 +131,7 @@ def members():
 @app.route('/member/<string:id>')
 def viewMember(id):
 
-    cur = mysql.connection.cursor()
+    cur = get_cursor()
 
     result = cur.execute(
         "SELECT * FROM members WHERE id=%s",
@@ -166,7 +197,7 @@ def add_member():
         name = form.name.data
         email = form.email.data
 
-        cur = mysql.connection.cursor()
+        cur = get_cursor()
 
         cur.execute(
             "INSERT INTO members (name, email) VALUES (%s, %s)",
@@ -206,7 +237,7 @@ def edit_member(id):
         name = form.name.data
         email = form.email.data
 
-        cur = mysql.connection.cursor()
+        cur = get_cursor()
 
         cur.execute(
             """
@@ -234,7 +265,7 @@ def edit_member(id):
             url_for('members')
         )
 
-    cur = mysql.connection.cursor()
+    cur = get_cursor()
 
     cur.execute(
         "SELECT name,email FROM members WHERE id=%s",
@@ -259,7 +290,7 @@ def edit_member(id):
 @app.route('/delete_member/<string:id>', methods=['POST'])
 def delete_member(id):
 
-    cur = mysql.connection.cursor()
+    cur = get_cursor()
 
     try:
 
@@ -309,7 +340,7 @@ def delete_member(id):
 @app.route('/books')
 def books():
 
-    cur = mysql.connection.cursor()
+    cur = get_cursor()
 
     result = cur.execute(
         """
@@ -352,7 +383,7 @@ def books():
 @app.route('/book/<string:id>')
 def viewBook(id):
 
-    cur = mysql.connection.cursor()
+    cur = get_cursor()
 
     result = cur.execute(
         "SELECT * FROM books WHERE id=%s",
@@ -545,7 +576,7 @@ def add_book():
                 error=str(form.errors)
             )
 
-        cur = mysql.connection.cursor()
+        cur = get_cursor()
 
         # Check duplicate ID
 
@@ -746,7 +777,7 @@ def import_books():
         if form.publisher.data:
             parameters['publisher'] = form.publisher.data
 
-        cur = mysql.connection.cursor()
+        cur = get_cursor()
 
         no_of_books_imported = 0
 
@@ -903,7 +934,7 @@ def edit_book(id):
 
     form = AddBook(request.form)
 
-    cur = mysql.connection.cursor()
+    cur = get_cursor()
 
     # Get current book
 
@@ -1044,7 +1075,7 @@ def edit_book(id):
 @app.route('/delete_book/<string:id>', methods=['POST'])
 def delete_book(id):
 
-    cur = mysql.connection.cursor()
+    cur = get_cursor()
 
     try:
 
@@ -1094,7 +1125,7 @@ def delete_book(id):
 @app.route('/transactions')
 def transactions():
 
-    cur = mysql.connection.cursor()
+    cur = get_cursor()
 
     result = cur.execute(
         "SELECT * FROM transactions"
@@ -1163,7 +1194,7 @@ def issue_book():
 
     form = IssueBook(request.form)
 
-    cur = mysql.connection.cursor()
+    cur = get_cursor()
 
     # Books
 
@@ -1347,7 +1378,7 @@ def return_book(transaction_id):
     form = ReturnBook(request.form)
 
     # Create cursor
-    cur = mysql.connection.cursor()
+    cur = get_cursor()
 
     # Get transaction details
     cur.execute(
@@ -1606,56 +1637,52 @@ def return_book(transaction_id):
 
 @app.route('/reports')
 def reports():
+    members = []
+    books = []
+    warnings = []
 
-    cur = mysql.connection.cursor()
+    try:
+        cur = get_cursor()
+        try:
+            cur.execute(
+                """
+                SELECT id, name, amount_spent
+                FROM members
+                ORDER BY amount_spent DESC
+                LIMIT 5
+                """
+            )
+            members = cur.fetchall() or []
 
-    result_members = cur.execute(
-        """
-        SELECT
-            id,
-            name,
-            amount_spent
-        FROM members
-        ORDER BY amount_spent DESC
-        LIMIT 5
-        """
-    )
+            cur.execute(
+                """
+                SELECT id, title, author, category,
+                       total_quantity, available_quantity, rented_count
+                FROM books
+                ORDER BY rented_count DESC
+                LIMIT 5
+                """
+            )
+            books = cur.fetchall() or []
+        finally:
+            cur.close()
 
-    members = cur.fetchall()
-
-    result_books = cur.execute(
-        """
-        SELECT
-            id,
-            title,
-            author,
-            category,
-            total_quantity,
-            available_quantity,
-            rented_count
-        FROM books
-        ORDER BY rented_count DESC
-        LIMIT 5
-        """
-    )
-
-    books = cur.fetchall()
-
-    cur.close()
-
-    msg = ''
-
-    if result_members <= 0:
-        msg = 'No Members Found. '
-
-    if result_books <= 0:
-        msg += 'No Books Found'
+        if not members:
+            warnings.append('No Members Found.')
+        if not books:
+            warnings.append('No Books Found.')
+    except MySQLdb.Error as exc:
+        app.logger.exception('Unable to load reports from MySQL')
+        warnings.append(
+            'Reports could not be loaded because the database connection failed. '
+            'Check that MySQL is running and your .env credentials are correct.'
+        )
 
     return render_template(
         'reports.html',
         members=members,
         books=books,
-        warning=msg
+        warning=' '.join(warnings)
     )
 
 
@@ -1697,7 +1724,7 @@ def search_book():
 
     if request.method == 'POST' and form.validate():
 
-        cur = mysql.connection.cursor()
+        cur = get_cursor()
 
         title = '%' + form.title.data + '%'
 
@@ -1760,7 +1787,7 @@ def login():
 
         password = request.form['password']
 
-        cur = mysql.connection.cursor()
+        cur = get_cursor()
 
         cur.execute(
             """
@@ -1837,7 +1864,7 @@ def signup():
 
         password = request.form['password']
 
-        cur = mysql.connection.cursor()
+        cur = get_cursor()
 
         # Check existing user
 
