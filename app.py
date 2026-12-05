@@ -2,6 +2,7 @@ from flask import Flask, render_template, flash, redirect, url_for, request, ses
 from flask_mysqldb import MySQL
 import os
 from dotenv import load_dotenv
+from werkzeug.security import generate_password_hash, check_password_hash
 from decimal import Decimal
 from wtforms import (
     Form,
@@ -24,16 +25,23 @@ import requests
 
 app = Flask(__name__)
 
-app.secret_key = "tvk_library_secret_key"
+# Load .env from this file's directory (local development only).
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+load_dotenv(os.path.join(BASE_DIR, ".env"))
+
+if os.getenv("RENDER_EXTERNAL_URL") and not os.getenv("FLASK_SECRET_KEY"):
+    raise RuntimeError("FLASK_SECRET_KEY must be set in Render environment variables.")
+app.secret_key = os.getenv("FLASK_SECRET_KEY", "local-development-only-change-me")
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = bool(os.getenv("RENDER_EXTERNAL_URL"))
 
 
 # =========================================================
 # MYSQL CONFIGURATION
 # =========================================================
 
-# Load local database settings from .env (create it from .env.example).
-load_dotenv()
-
+# Local settings come from .env; Render settings come from Environment Variables.
 app.config['MYSQL_HOST'] = os.getenv('MYSQL_HOST', 'localhost')
 app.config['MYSQL_USER'] = os.getenv('MYSQL_USER', 'root')
 app.config['MYSQL_PASSWORD'] = os.getenv('MYSQL_PASSWORD', '')
@@ -41,6 +49,8 @@ app.config['MYSQL_PORT'] = int(os.getenv('MYSQL_PORT', '3306'))
 app.config['MYSQL_DB'] = os.getenv('MYSQL_DB', 'librarydb')
 app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
 app.config['MYSQL_CONNECT_TIMEOUT'] = 10
+# TiDB Cloud Starter requires TLS. mysqlclient 2.2.4+ treats ssl=True as REQUIRED.
+app.config['MYSQL_CUSTOM_OPTIONS'] = {'ssl': True}
 
 mysql = MySQL(app)
 
@@ -1782,54 +1792,25 @@ def search_book():
 def login():
 
     if request.method == 'POST':
-
-        email = request.form['email']
-
-        password = request.form['password']
-
+        email = request.form.get('email', '').strip().lower()
+        password = request.form.get('password', '')
         cur = get_cursor()
-
-        cur.execute(
-            """
-            SELECT *
-            FROM users
-            WHERE email=%s
-            AND password=%s
-            """,
-            (
-                email,
-                password
-            )
-        )
-
+        cur.execute("SELECT * FROM users WHERE email=%s", (email,))
         user = cur.fetchone()
-
         cur.close()
 
-        if user:
-            
-
-            session['user_id'] = user["id"]
-
+        # Only hashed passwords are accepted. Existing plaintext-password rows
+        # must be reset rather than silently accepted.
+        if user and check_password_hash(user['password'], password):
+            session.clear()
+            session['user_id'] = user['id']
             session['user_email'] = user['email']
+            flash("Login successful!", "success")
+            return redirect(url_for('home'))
 
-            flash(
-                "Login successful!",
-                "success"
-            )
+        flash("Invalid email or password. If this is an old account, please create a new account or reset its password.", "danger")
 
-            return redirect(
-                url_for('home')
-            )
-
-        flash(
-            "Invalid email or password",
-            "danger"
-        )
-
-    return render_template(
-        'login.html'
-    )
+    return render_template('login.html')
 
 
 # =========================================================
@@ -1859,77 +1840,33 @@ def logout():
 def signup():
 
     if request.method == 'POST':
+        email = request.form.get('email', '').strip().lower()
+        password = request.form.get('password', '')
 
-        email = request.form['email']
-
-        password = request.form['password']
+        if len(password) < 8:
+            flash("Password must contain at least 8 characters.", "danger")
+            return redirect(url_for('signup'))
 
         cur = get_cursor()
-
-        # Check existing user
-
-        cur.execute(
-            """
-            SELECT *
-            FROM users
-            WHERE email=%s
-            """,
-            (email,)
-        )
-
+        cur.execute("SELECT id FROM users WHERE email=%s", (email,))
         existing_user = cur.fetchone()
-
         if existing_user:
-
             cur.close()
+            flash("Email already registered!", "danger")
+            return redirect(url_for('signup'))
 
-            flash(
-                "Email already registered!",
-                "danger"
-            )
-
-            return redirect(
-                url_for('signup')
-            )
-
-        # Create user
-
+        password_hash = generate_password_hash(password)
         cur.execute(
-            """
-            INSERT INTO users
-            (
-                email,
-                password
-            )
-            VALUES
-            (
-                %s,
-                %s
-            )
-            """,
-            (
-                email,
-                password
-            )
+            "INSERT INTO users (email, password) VALUES (%s, %s)",
+            (email, password_hash)
         )
-
         mysql.connection.commit()
-
         cur.close()
 
-        flash(
-            "Account created successfully! "
-            "Please login.",
-            "success"
-        )
+        flash("Account created successfully! Please login.", "success")
+        return redirect(url_for('login'))
 
-        return redirect(
-            url_for('login')
-        )
-
-    return render_template(
-        'signup.html'
-    )
+    return render_template('signup.html')
 
 
 # =========================================================
@@ -1938,6 +1875,4 @@ def signup():
 
 if __name__ == '__main__':
 
-    app.run(
-        debug=True
-    )
+    app.run(host='0.0.0.0', port=int(os.getenv('PORT', '5000')), debug=False)

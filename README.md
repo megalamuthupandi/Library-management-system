@@ -242,3 +242,7 @@ You can add screenshots of the application:
 **Mehala**
 
 Library Management System project built using Flask and MySQL.
+
+
+## Render + TiDB Cloud deployment
+See `RENDER_TIDB_DEPLOYMENT.txt` for the exact Render settings and environment variables.

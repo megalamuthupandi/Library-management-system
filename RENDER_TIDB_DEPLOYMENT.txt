@@ -1,0 +1,35 @@
+LIBRARY MANAGEMENT SYSTEM - RENDER + TIDB CLOUD
+
+PROJECT SETTINGS (Render Web Service)
+- Runtime: Python 3
+- Build command: pip install -r requirements.txt
+- Start command: gunicorn app:app
+
+RENDER ENVIRONMENT VARIABLES
+Set these in Render > your Web Service > Environment. Do not put secrets in GitHub.
+- FLASK_SECRET_KEY = a long random secret (generate a new value; do not reuse the example)
+- MYSQL_HOST = TiDB Cloud endpoint hostname only (no https://)
+- MYSQL_USER = TiDB Cloud username
+- MYSQL_PASSWORD = newly reset TiDB password
+- MYSQL_PORT = 4000
+- MYSQL_DB = librarydb
+
+TLS
+The app configures mysqlclient's SSL option as required. TiDB Cloud Starter requires a secure connection.
+
+DATABASE
+Create/import the database tables in TiDB Cloud before deploying. This project expects the existing schema in utils/LibraryDB.sql. Do not run that schema file blindly over a populated database.
+
+USER ACCOUNTS / PASSWORDS
+New signups store Werkzeug password hashes. Old plaintext-password rows will not authenticate in this version; reset/recreate those accounts. The previously reviewed TiDB users table was empty, so sign up a new account after deployment. Never import plaintext passwords from an old SQL dump.
+
+GITHUB SAFETY
+- .env is excluded by .gitignore and is not included in this deployment ZIP.
+- Never commit .env, database passwords, or FLASK_SECRET_KEY.
+- If a database password was exposed in a screenshot, reset it in TiDB Cloud before using it.
+
+LOCAL RUN
+1. Copy .env.example to .env and fill in local MySQL values.
+2. Create/activate a virtual environment.
+3. pip install -r requirements.txt
+4. python app.py
