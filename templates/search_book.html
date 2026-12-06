@@ -5,10 +5,16 @@
 {% from "includes/_formhelpers.html" import render_field %}
 <form method="POST" action="" style="color: aqua;">
     <div class="form-group">
-        {{render_field(form.title, class_="form-control")}}
+        {{render_field(form.title, class_="form-control", list="title-suggestions", autocomplete="off", placeholder="Start typing a book title...")}}
+        <datalist id="title-suggestions">
+            {% for title in title_suggestions %}<option value="{{ title }}">{% endfor %}
+        </datalist>
     </div><br>
     <div class="form-group">
-        {{render_field(form.author, class_="form-control")}}
+        {{render_field(form.author, class_="form-control", list="author-suggestions", autocomplete="off", placeholder="Start typing an author name...")}}
+        <datalist id="author-suggestions">
+            {% for author in author_suggestions %}<option value="{{ author }}">{% endfor %}
+        </datalist>
     </div><br>
     <p><button type="submit" class="btn btn-primary" value="Submit" style="color: aliceblue;">Submit</button></p>
 </form>

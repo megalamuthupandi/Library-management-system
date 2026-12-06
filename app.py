@@ -1,7 +1,10 @@
 from flask import Flask, render_template, flash, redirect, url_for, request, session, g, make_response
 from flask_mysqldb import MySQL
-import os
+
 from dotenv import load_dotenv
+import os
+
+load_dotenv()
 from werkzeug.security import generate_password_hash, check_password_hash
 from decimal import Decimal
 from wtforms import (
@@ -17,6 +20,8 @@ from datetime import datetime
 import MySQLdb
 import urllib
 import requests
+
+
 
 
 # =========================================================
@@ -44,7 +49,7 @@ app.config["SESSION_COOKIE_SECURE"] = bool(os.getenv("RENDER_EXTERNAL_URL"))
 # Local settings come from .env; Render settings come from Environment Variables.
 app.config['MYSQL_HOST'] = os.getenv('MYSQL_HOST', 'localhost')
 app.config['MYSQL_USER'] = os.getenv('MYSQL_USER', 'root')
-app.config['MYSQL_PASSWORD'] = os.getenv('MYSQL_PASSWORD', '')
+app.config['MYSQL_PASSWORD'] = os.getenv('MYSQL_PASSWORD', 'root')
 app.config['MYSQL_PORT'] = int(os.getenv('MYSQL_PORT', '3306'))
 app.config['MYSQL_DB'] = os.getenv('MYSQL_DB', 'librarydb')
 app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
@@ -54,6 +59,7 @@ app.config['MYSQL_CUSTOM_OPTIONS'] = {'ssl': True}
 
 mysql = MySQL(app)
 
+app.secret_key = os.getenv('FLASK_SECRET_KEY')
 
 def get_cursor():
     """Return a cursor after reconnecting a stale MySQL connection if needed."""
@@ -1731,14 +1737,19 @@ class SearchBook(Form):
 def search_book():
 
     form = SearchBook(request.form)
+    cur = get_cursor()
+
+    # Populate native autocomplete dropdowns from the live books table.
+    cur.execute("SELECT DISTINCT title FROM books WHERE title IS NOT NULL AND title <> '' ORDER BY title")
+    title_suggestions = [row['title'] for row in cur.fetchall()]
+
+    cur.execute("SELECT DISTINCT author FROM books WHERE author IS NOT NULL AND author <> '' ORDER BY author")
+    author_suggestions = [row['author'] for row in cur.fetchall()]
 
     if request.method == 'POST' and form.validate():
 
-        cur = get_cursor()
-
-        title = '%' + form.title.data + '%'
-
-        author = '%' + form.author.data + '%'
+        title = '%' + form.title.data.strip() + '%'
+        author = '%' + form.author.data.strip() + '%'
 
         result = cur.execute(
             """
@@ -1747,40 +1758,36 @@ def search_book():
             WHERE title LIKE %s
             OR author LIKE %s
             """,
-            [
-                title,
-                author
-            ]
+            [title, author]
         )
 
         books = cur.fetchall()
-
         cur.close()
 
         if result <= 0:
-
-            msg = 'No Results Found'
-
             return render_template(
                 'search_book.html',
                 form=form,
-                warning=msg
+                warning='No Results Found',
+                title_suggestions=title_suggestions,
+                author_suggestions=author_suggestions
             )
 
-        flash(
-            "Results Found",
-            "success"
-        )
-
+        flash("Results Found", "success")
         return render_template(
             'search_book.html',
             form=form,
-            books=books
+            books=books,
+            title_suggestions=title_suggestions,
+            author_suggestions=author_suggestions
         )
 
+    cur.close()
     return render_template(
         'search_book.html',
-        form=form
+        form=form,
+        title_suggestions=title_suggestions,
+        author_suggestions=author_suggestions
     )
 
 
@@ -1811,6 +1818,69 @@ def login():
         flash("Invalid email or password. If this is an old account, please create a new account or reset its password.", "danger")
 
     return render_template('login.html')
+
+
+
+# =========================================================
+# DEMO FORGOT PASSWORD (NO OTP / NO EMAIL)
+# =========================================================
+
+@app.route('/forgot-password', methods=['GET', 'POST'])
+def forgot_password():
+
+    if request.method == 'POST':
+
+        email = request.form.get('email', '').strip().lower()
+        new_password = request.form.get('new_password', '')
+        confirm_password = request.form.get('confirm_password', '')
+
+        if not email:
+            flash("Please enter your registered email.", "danger")
+            return redirect(url_for('forgot_password'))
+
+        if len(new_password) < 8:
+            flash("Password must contain at least 8 characters.", "danger")
+            return redirect(url_for('forgot_password'))
+
+        if new_password != confirm_password:
+            flash("Passwords do not match.", "danger")
+            return redirect(url_for('forgot_password'))
+
+        cur = get_cursor()
+
+        try:
+            cur.execute(
+                "SELECT id FROM users WHERE email=%s",
+                (email,)
+            )
+
+            user = cur.fetchone()
+
+            if not user:
+                flash("Email address not registered.", "danger")
+                return redirect(url_for('forgot_password'))
+
+            password_hash = generate_password_hash(new_password)
+
+            cur.execute(
+                "UPDATE users SET password=%s WHERE id=%s",
+                (password_hash, user['id'])
+            )
+
+            mysql.connection.commit()
+
+            flash("Password changed successfully! Please login.", "success")
+            return redirect(url_for('login'))
+
+        except Exception:
+            mysql.connection.rollback()
+            app.logger.exception("Forgot password failed")
+            flash("Unable to update password. Please try again.", "danger")
+
+        finally:
+            cur.close()
+
+    return render_template('forgot_password.html')
 
 
 # =========================================================
