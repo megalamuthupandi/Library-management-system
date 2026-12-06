@@ -59,7 +59,6 @@ app.config['MYSQL_CUSTOM_OPTIONS'] = {'ssl': True}
 
 mysql = MySQL(app)
 
-app.secret_key = os.getenv('FLASK_SECRET_KEY')
 
 def get_cursor():
     """Return a cursor after reconnecting a stale MySQL connection if needed."""
@@ -1801,25 +1800,38 @@ def login():
     if request.method == 'POST':
         email = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '')
-        cur = get_cursor()
-        cur.execute("SELECT * FROM users WHERE email=%s", (email,))
-        user = cur.fetchone()
-        cur.close()
 
-        # Only hashed passwords are accepted. Existing plaintext-password rows
-        # must be reset rather than silently accepted.
-        if user and check_password_hash(user['password'], password):
-            session.clear()
-            session['user_id'] = user['id']
-            session['user_email'] = user['email']
-            flash("Login successful!", "success")
-            return redirect(url_for('home'))
+        cur = None
 
-        flash("Invalid email or password. If this is an old account, please create a new account or reset its password.", "danger")
+        try:
+            cur = get_cursor()
+
+            cur.execute(
+                "SELECT * FROM users WHERE email=%s",
+                (email,)
+            )
+
+            user = cur.fetchone()
+
+            if user and check_password_hash(user['password'], password):
+                session.clear()
+                session['user_id'] = user['id']
+                session['user_email'] = user['email']
+
+                flash("Login successful!", "success")
+                return redirect(url_for('home'))
+
+            flash("Invalid email or password.", "danger")
+
+        except Exception:
+            app.logger.exception("LOGIN FAILED")
+            flash("Unable to login. Please try again.", "danger")
+
+        finally:
+            if cur:
+                cur.close()
 
     return render_template('login.html')
-
-
 
 # =========================================================
 # DEMO FORGOT PASSWORD (NO OTP / NO EMAIL)
